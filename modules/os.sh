@@ -81,6 +81,9 @@ _json_escape() {
     local str="${1-}"
     str="${str//\\/\\\\}"
     str="${str//\"/\\\"}"
+    str="${str//$'\n'/\\n}"
+    str="${str//$'\r'/\\r}"
+    str="${str//$'\t'/\\t}"
     printf '%s' "$str"
 }
 

@@ -32,20 +32,6 @@ _json_escape() {
     printf '%s' "$str"
 }
 
-# 根据rota和tran判断磁盘类型
-_disk_type() {
-    local rota="${1:-}" tran="${2:-}"
-    if [[ "$tran" == 'nvme' ]]; then
-        printf 'NVMe SSD'
-    elif [[ "$rota" == '0' ]]; then
-        printf 'SSD'
-    elif [[ "$rota" == '1' ]]; then
-        printf 'HDD'
-    else
-        printf 'DISK'
-    fi
-}
-
 collect() {
     command -v lsblk > /dev/null 2>&1 || {
         printf '{"error":"lsblk not found"}\n' >&2
@@ -66,19 +52,36 @@ collect() {
     }
 
     disks_json="$(jq -c '
+        # 字节数 → 厂商标称容量 (十进制: 1TB=10^12, 1GB=10^9)
+        def fmt_size:
+            if . >= 1000000000000 then
+                (((. / 1000000000000 * 10) | round) / 10 | tostring | if endswith(".0") then .[0:-2] else . end) + "TB"
+            elif . >= 1000000000 then
+                (((. / 1000000000 * 10) | round) / 10) as $g
+                | if $g >= 1000 then
+                      (($g / 1000 * 10 | round) / 10 | tostring | if endswith(".0") then .[0:-2] else . end) + "TB"
+                  else
+                      ($g | tostring | if endswith(".0") then .[0:-2] else . end) + "GB"
+                  end
+            elif . >= 1000000 then
+                (((. / 1000000 * 10) | round) / 10 | tostring | if endswith(".0") then .[0:-2] else . end) + "MB"
+            else
+                (. | tostring) + "B"
+            end;
         [.blockdevices[]? | select(.type == "disk")] as $disks
         | [
             $disks[] | {
+                name,
                 vendor: ((.vendor // "") | gsub("^\\s+|\\s+$"; "")),
                 model: ((.model // "") | gsub("^\\s+|\\s+$"; "")),
-                size_bytes: (.size // 0),
+                size: ((.size // 0) | fmt_size),
                 type: (if .tran == "nvme" then "NVMe SSD"
-                       elif .rota == "0" then "SSD"
-                       elif .rota == "1" then "HDD"
-                       else "DISK" end),
+                       elif (.rota == true or .rota == 1) then "HDD"
+                       elif (.rota == false or .rota == 0) then "SSD"
+                       else "Unknown" end),
                 serial: ((.serial // "") | gsub("^\\s+|\\s+$"; ""))
             }
-        ]' <<< "$lsblk_json")"
+        ] | sort_by(.name)' <<< "$lsblk_json")"
 
     jq -c --argjson disks "$disks_json" '{disks: $disks}' <<< '{}'
 }

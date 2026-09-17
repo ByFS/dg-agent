@@ -32,11 +32,18 @@ _json_escape() {
     printf '%s' "$str"
 }
 
-# MiB 转 GB 格式化
+# MiB 转 GB 格式化 (保留一位小数, 去掉 .0)
 _format_vram() {
     local mb="${1:-0}"
     if (( mb >= 1024 )); then
-        printf '%dGB' "$(((mb + 512) / 1024))"
+        local tenths=$(( (mb * 10 + 512) / 1024 ))
+        local whole=$(( tenths / 10 ))
+        local frac=$(( tenths % 10 ))
+        if (( frac == 0 )); then
+            printf '%dGB' "$whole"
+        else
+            printf '%d.%dGB' "$whole" "$frac"
+        fi
     elif (( mb > 0 )); then
         printf '%dMB' "$mb"
     else
@@ -110,10 +117,17 @@ _collect_amd() {
 }
 
 main() {
-    _collect_nvidia && exit 0
-    _collect_amd   && exit 0
+    local raw
+    if raw="$(_collect_nvidia)"; then
+        printf '{"gpus":%s}\n' "$raw"
+        exit 0
+    fi
+    if raw="$(_collect_amd)"; then
+        printf '{"gpus":%s}\n' "$raw"
+        exit 0
+    fi
 
-    printf '[]\n'
+    printf '{"gpus":[]}\n'
 }
 
 main "$@"

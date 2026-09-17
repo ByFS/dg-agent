@@ -102,6 +102,23 @@ _get_current_speed() {
     fi
 }
 
+# ethtool 速率 → 展示格式: <=1000Mb/s 保留原样, 整千兆转 GbE (如 10GbE/25GbE)
+_fmt_speed() {
+    local speed="${1:-}"
+    local mb
+    case "$speed" in
+        *Mb/s)
+            mb="${speed%Mb/s}"
+            if (( mb > 1000 )) && (( mb % 1000 == 0 )); then
+                printf '%dGbE' "$((mb / 1000))"
+            else
+                printf '%s' "$speed"
+            fi
+            ;;
+        *) printf '%s' "$speed" ;;
+    esac
+}
+
 # 通过 ethtool 获取支持的最高速率
 _get_max_speed() {
     local iface="$1"
@@ -147,8 +164,8 @@ main() {
 
         base="$(_pci_base "$pci")"
         mac="$(cat "/sys/class/net/${iface}/address" 2>/dev/null || echo 'Unknown')"
-        current="$(_get_current_speed "$iface")"
-        max="$(_get_max_speed "$iface")"
+        current="$(_fmt_speed "$(_get_current_speed "$iface")")"
+        max="$(_fmt_speed "$(_get_max_speed "$iface")")"
 
         port_json="{\"slot\":\"$(_pci_slot "$pci")\","
         port_json+="\"interface\":\"$iface\","
@@ -179,12 +196,12 @@ main() {
         nics_json+="$(jq -c -n \
             --arg slot "$base" \
             --arg model "${nic_model[$base]}" \
-            --arg sn "${nic_sn[$base]}" \
+            --arg serial "${nic_sn[$base]}" \
             --arg type "${nic_type[$base]}" \
             --argjson ports "$ports_arr" '{
                 slot: $slot,
                 model: $model,
-                sn: $sn,
+                serial: $serial,
                 type: $type,
                 port_count: ($ports | length),
                 ports: $ports

@@ -81,7 +81,8 @@ collect() {
             'Serial Number:'*) serial="$(_normalize "${line#Serial Number:}")" ;;
             Location:*)        location="$(_normalize "${line#Location:}")" ;;
             'Max Power Capacity:'*)
-                               max_power="$(_normalize "${line#Max Power Capacity:}")" ;;
+                               max_power="$(_normalize "${line#Max Power Capacity:}")"
+                               max_power="${max_power// /}" ;;
             Status:*)          status="$(_normalize "${line#Status:}")" ;;
             Type:*)            ptype="$(_normalize "${line#Type:}")" ;;
         esac
