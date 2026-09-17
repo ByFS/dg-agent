@@ -25,6 +25,57 @@ _normalize() {
     esac
 }
 
+# 过滤 Dell/OEM 内存条返回的 JEDEC 十六进制厂商编码
+_normalize_vendor() {
+    local val
+    val="$(_normalize "${1-}")"
+    if [[ "$val" =~ ^[0-9A-Fa-f]{8,}$ ]]; then
+        printf ''
+    else
+        printf '%s' "$val"
+    fi
+}
+
+# 字节数 → 可读容量 (二进制, 保留一位小数, 与内存条标称口径一致: 1024 GiB → 1.0TiB)
+_fmt_capacity() {
+    local bytes="${1:-0}"
+    local tenths whole frac unit
+    if (( bytes >= 1099511627776 )); then
+        tenths=$(( (bytes * 10 + 549755813888) / 1099511627776 ))
+        unit='TiB'
+    elif (( bytes >= 1073741824 )); then
+        tenths=$(( (bytes * 10 + 536870912) / 1073741824 ))
+        unit='GiB'
+    elif (( bytes >= 1048576 )); then
+        tenths=$(( (bytes * 10 + 524288) / 1048576 ))
+        unit='MiB'
+    else
+        printf '%dB' "$bytes"
+        return
+    fi
+    whole=$(( tenths / 10 ))
+    frac=$(( tenths % 10 ))
+    if (( frac == 0 )); then
+        printf '%d%s' "$whole" "$unit"
+    else
+        printf '%d.%d%s' "$whole" "$frac" "$unit"
+    fi
+}
+
+# DIMM 容量 → 字节 (dmidecode 的 GB/MB 实际是 GiB/MiB)
+_size_to_bytes() {
+    local s="$(_trim "${1:-}")"
+    local n unit
+    case "$s" in
+        *GB) n="${s%GB}"; unit=$((1024 ** 3)) ;;
+        *MB) n="${s%MB}"; unit=$((1024 ** 2)) ;;
+        *KB) n="${s%KB}"; unit=1024 ;;
+        *) return ;;
+    esac
+    [[ "$n" =~ ^[0-9]+$ ]] || return
+    printf '%s' $((n * unit))
+}
+
 _json_escape() {
     local str="${1-}"
     str="${str//\\/\\\\}"
@@ -55,6 +106,7 @@ collect() {
     # 解析 DIMM 模块
     local modules_json=''
     local first=1
+    local installed_bytes=0
 
     if grep -q 'Memory Device' <<< "$dmi_raw"; then
         local vendor model type size speed configured_speed serial
@@ -71,11 +123,16 @@ collect() {
                     [[ "$first" -eq 0 ]] && modules_json+=','
                     first=0
 
+                    local _sb
+                    _sb="$(_size_to_bytes "$size")"
+                    installed_bytes=$((installed_bytes + ${_sb:-0}))
+
                     modules_json+="{\"vendor\":\"$(_json_escape "${vendor:-}")\","
                     modules_json+="\"model\":\"$(_json_escape "${model:-}")\","
                     modules_json+="\"type\":\"$(_json_escape "${type:-DRAM}")\","
                     modules_json+="\"capacity\":\"$(_json_escape "${size:-}")\","
                     modules_json+="\"speed\":\"$(_json_escape "${speed:-}")\","
+                    modules_json+="\"configured_speed\":\"$(_json_escape "${configured_speed:-}")\","
                     modules_json+="\"serial\":\"$(_json_escape "${serial:-}")\"}"
 
                 fi
@@ -93,7 +150,7 @@ collect() {
                     size="${size// /}"
                     ;;
                 Manufacturer:*)
-                    vendor="$(_normalize "${line#Manufacturer:}")"
+                    vendor="$(_normalize_vendor "${line#Manufacturer:}")"
                     ;;
                 'Part Number:'*)
                     model="$(_normalize "${line#Part Number:}")"
@@ -104,9 +161,11 @@ collect() {
                     ;;
                 Speed:*)
                     speed="$(_trim "${line#Speed:}")"
+                    speed="${speed// /}"
                     ;;
                 'Configured Memory Speed:'*|'Configured Clock Speed:'*)
                     configured_speed="$(_trim "${line#*:}")"
+                    configured_speed="${configured_speed// /}"
                     ;;
                 'Serial Number:'*)
                     serial="$(_normalize "${line#Serial Number:}")"
@@ -117,6 +176,10 @@ collect() {
         # 最后一个记录
         if [[ "$in_record" == true && -n "${size:-}" && "$size" =~ [0-9] ]]; then
             [[ "$first" -eq 0 ]] && modules_json+=','
+            local _sb
+            _sb="$(_size_to_bytes "$size")"
+            installed_bytes=$((installed_bytes + ${_sb:-0}))
+
             modules_json+="{\"vendor\":\"$(_json_escape "${vendor:-}")\","
             modules_json+="\"model\":\"$(_json_escape "${model:-}")\","
             modules_json+="\"type\":\"$(_json_escape "${type:-DRAM}")\","
@@ -128,10 +191,19 @@ collect() {
         IFS="$IFS_BAK"
     fi
 
+    # total: 优先用 DIMM 容量求和 (理论装机容量, 16x64GiB -> 1024GiB);
+    # dmidecode 不可用或未解析到模块时回退 MemTotal (内核可用内存, 小于物理总量)
+    local total_out
+    if (( installed_bytes > 0 )); then
+        total_out="$(_fmt_capacity "$installed_bytes")"
+    else
+        total_out="$(_fmt_capacity "$((total_kb * 1024))")"
+    fi
+
     printf \
-        '{"total_bytes":%d,"available_bytes":%d,"modules":[%s]}\n' \
-        "$((total_kb * 1024))" \
-        "$((avail_kb * 1024))" \
+        '{"total":"%s","available":"%s","modules":[%s]}\n' \
+        "$total_out" \
+        "$(_fmt_capacity "$((avail_kb * 1024))")" \
         "$modules_json"
 }
 

@@ -58,13 +58,13 @@ socket_count  integer  物理 CPU 路数
 ## Memory (modules/memory.sh)
 
 ```text
-total_bytes      integer   物理内存总量 单位字节
-available_bytes  integer   可用内存 单位字节
+total            string    装机内存总量 = 各 DIMM 容量求和, 二进制口径 (如 1024GiB)
+available        string    可用内存 二进制口径 (如 980GiB)
 modules          array     DIMM 模块详情
   vendor         string    制造商
   model          string    部件号
   type           string    DDR 类型 (DDR3, DDR4, DDR5)
-  capacity       string    容量 (如 64GB)
+  capacity       string    容量 二进制口径 (如 64GiB)
   speed          string    标称速率
   serial         string    序列号
 ```
@@ -72,7 +72,7 @@ modules          array     DIMM 模块详情
 示例:
 
 ```json
-{"total_bytes":1081384607744,"available_bytes":1069742297088,"modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GB","speed":"4800 MT/s","serial":"48815A2E"}]}
+{"total":"1020GiB","available":"1008GiB","modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GiB","speed":"4800 MT/s","serial":"48815A2E"}]}
 ```
 
 ---
