@@ -155,7 +155,7 @@ _add_module() {
 _run_module() {
     local module="$1"
     local script="${MODULE_DIR}/${module}.sh"
-    local output rc
+    local output rc err_file
 
     log_step "采集: ${module}"
 
@@ -164,8 +164,14 @@ _run_module() {
         chmod +x "$script" 2>/dev/null || true
     fi
 
-    output="$(bash "$script" 2>&1)" || rc=$?
+    # 只捕获 stdout, stderr 单独留存后转 WARN, 避免污染聚合 JSON
+    err_file="$(mktemp)"
+    output="$(bash "$script" 2>"$err_file")" || rc=$?
     rc=${rc:-0}
+    if [[ -s "$err_file" ]]; then
+        log_warn "模块 ${module} stderr: $(cat "$err_file")"
+    fi
+    rm -f "$err_file"
 
     if [[ "$rc" -ne 0 ]]; then
         log_warn "模块 ${module} 异常退出 (exit: $rc)"
