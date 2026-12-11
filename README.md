@@ -43,12 +43,14 @@ bash dg-agent.sh --help
 
 ## 输出格式
 
+以下示例数据均为模拟数据
+
 ### 聚合模式 (dg-agent.sh)
 
 ```json
 {
   "os": {"name":"Ubuntu","id":"ubuntu","version":"22.04","pretty_name":"Ubuntu 22.04.5 LTS","kernel":"5.15.0-185-generic"},
-  "cpu": {"vendor":"GenuineIntel","model":"INTEL(R) XEON(R) PLATINUM 8581C","arch":"x86_64","cores":120,"threads":240,"socket_count":2}
+  "cpu": {"vendor":"GenuineIntel","model":"Example CPU 16C/32T","arch":"x86_64","cores":16,"threads":32,"socket_count":2}
 }
 ```
 

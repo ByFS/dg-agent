@@ -46,10 +46,10 @@ threads       integer  Total logical threads
 socket_count  integer  Number of physical CPU sockets
 ```
 
-Example:
+Example (simulated data):
 
 ```json
-{"vendor":"GenuineIntel","model":"INTEL(R) XEON(R) PLATINUM 8581C","arch":"x86_64","cores":120,"threads":240,"socket_count":2}
+{"vendor":"GenuineIntel","model":"Example CPU 16C/32T","arch":"x86_64","cores":16,"threads":32,"socket_count":2}
 ```
 
 ---
@@ -68,10 +68,10 @@ modules          array     DIMM module details
   serial         string    Serial number
 ```
 
-Example:
+Example (simulated data):
 
 ```json
-{"total_bytes":1081384607744,"available_bytes":1069742297088,"modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GB","speed":"4800 MT/s","serial":"48815A2E"}]}
+{"total_bytes":1081384607744,"available_bytes":1069742297088,"modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GB","speed":"4800 MT/s","serial":"SN0000000002"}]}
 ```
 
 ---
@@ -87,10 +87,10 @@ disks           array    Physical disk devices
   serial        string   Serial number
 ```
 
-Example:
+Example (simulated data):
 
 ```json
-{"disks":[{"vendor":"","model":"Samsung SSD 990 EVO 1TB","size_bytes":1000204886016,"type":"NVMe SSD","serial":"S7GCNL0XB05230K"}]}
+{"disks":[{"vendor":"","model":"Samsung SSD 990 EVO 1TB","size_bytes":1000204886016,"type":"NVMe SSD","serial":"SN0000000001"}]}
 ```
 
 ---
