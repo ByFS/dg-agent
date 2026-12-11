@@ -47,10 +47,10 @@ threads       integer  逻辑线程总数
 socket_count  integer  物理 CPU 路数
 ```
 
-示例:
+示例 (模拟数据):
 
 ```json
-{"vendor":"GenuineIntel","model":"INTEL(R) XEON(R) PLATINUM 8581C","arch":"x86_64","cores":120,"threads":240,"socket_count":2}
+{"vendor":"GenuineIntel","model":"Example CPU 16C/32T","arch":"x86_64","cores":16,"threads":32,"socket_count":2}
 ```
 
 ---
@@ -69,10 +69,10 @@ modules          array     DIMM 模块详情
   serial         string    序列号
 ```
 
-示例:
+示例 (模拟数据):
 
 ```json
-{"total":"1020GiB","available":"1008GiB","modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GiB","speed":"4800 MT/s","serial":"48815A2E"}]}
+{"total":"1020GiB","available":"1008GiB","modules":[{"vendor":"Samsung","model":"M321R8GA0BB0-CQKZJ","type":"DDR5","capacity":"64GiB","speed":"4800 MT/s","serial":"SN0000000002"}]}
 ```
 
 ---
@@ -88,10 +88,10 @@ disks           array    物理磁盘设备
   serial        string   序列号
 ```
 
-示例:
+示例 (模拟数据):
 
 ```json
-{"disks":[{"vendor":"","model":"Samsung SSD 990 EVO 1TB","size_bytes":1000204886016,"type":"NVMe SSD","serial":"S7GCNL0XB05230K"}]}
+{"disks":[{"vendor":"","model":"Samsung SSD 990 EVO 1TB","size_bytes":1000204886016,"type":"NVMe SSD","serial":"SN0000000001"}]}
 ```
 
 ---
